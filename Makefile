@@ -32,7 +32,7 @@ test:
 	go test ./internal/...
 
 integration: build
-	sudo go test -tags integration ./integration/ -v -count=1
+	sudo $(shell command -v go) test -tags integration ./integration/ -v -count=1
 
 clean:
 	rm -f $(BINARY)

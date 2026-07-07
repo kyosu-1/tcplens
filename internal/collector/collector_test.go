@@ -52,6 +52,20 @@ func TestNewConnInSecondSampleHasZeroRate(t *testing.T) {
 	}
 }
 
+func TestCounterResetTreatedAsNewConn(t *testing.T) {
+	c := New()
+	c.Apply(sampleAt(t0, map[uint64]RawStats{1: {TxBytes: 5000, RxBytes: 5000}}))
+	snap := c.Apply(sampleAt(t0.Add(time.Second), map[uint64]RawStats{
+		1: {TxBytes: 100, RxBytes: 100},
+	}))
+	if got := snap.Rows[0].TxRate; got != 0 {
+		t.Errorf("TxRate = %v, want 0 (counter reset should be treated as new conn)", got)
+	}
+	if got := snap.Rows[0].RxRate; got != 0 {
+		t.Errorf("RxRate = %v, want 0 (counter reset should be treated as new conn)", got)
+	}
+}
+
 func TestClosedConnDisappears(t *testing.T) {
 	c := New()
 	c.Apply(sampleAt(t0, map[uint64]RawStats{1: {}, 2: {}}))

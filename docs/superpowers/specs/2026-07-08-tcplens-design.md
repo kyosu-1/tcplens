@@ -106,3 +106,4 @@ htop風の1画面構成:
 - 言語: ユーザー空間はGo(cilium/ebpf)、eBPF本体はC(CO-RE)
 - 名前: `tcplens`(`flowtop` はnetsniff-ngと、`conntop` は既存プロジェクトと衝突するため回避)
 - MVPはTCPのみ。L7は後続バージョン
+- MVPの接続テーブル更新は conn_stats マップの1秒ポーリング差分で行う。ring bufferイベント(open/close, handshake_ns)はProbe APIとして提供しスモークテストで検証するが、Collectorへの配線はv0.2以降とする

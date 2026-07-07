@@ -151,13 +151,22 @@ func (p *Probe) Close() {
 	p.objs.Close()
 }
 
+// commString converts the kernel's task comm bytes to a string, sanitizing
+// anything outside printable ASCII. comm is attacker-controlled (a process
+// can set it via PR_SET_NAME to arbitrary bytes, including terminal escape
+// sequences) and is later rendered directly in the TUI, so non-printable
+// bytes must not reach the terminal unescaped.
 func commString(c [16]int8) string {
 	b := make([]byte, 0, len(c))
 	for _, ch := range c {
 		if ch == 0 {
 			break
 		}
-		b = append(b, byte(ch))
+		v := byte(ch)
+		if v < 0x20 || v > 0x7e {
+			v = '?'
+		}
+		b = append(b, v)
 	}
 	return string(b)
 }

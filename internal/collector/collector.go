@@ -39,7 +39,7 @@ func (c *Collector) Apply(s Sample) Snapshot {
 	for key, st := range s.Stats {
 		next[key] = prevCounters{tx: st.TxBytes, rx: st.RxBytes}
 		var txRate, rxRate float64
-		if p, ok := c.prev[key]; ok && dt > 0 {
+		if p, ok := c.prev[key]; ok && dt > 0 && st.TxBytes >= p.tx && st.RxBytes >= p.rx {
 			txRate = float64(st.TxBytes-p.tx) / dt
 			rxRate = float64(st.RxBytes-p.rx) / dt
 		}
