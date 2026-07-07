@@ -12,6 +12,7 @@ import (
 	"github.com/kyosu-1/tcplens/internal/envcheck"
 	"github.com/kyosu-1/tcplens/internal/jsonout"
 	"github.com/kyosu-1/tcplens/internal/probe"
+	"github.com/kyosu-1/tcplens/internal/ui"
 )
 
 func main() {
@@ -40,12 +41,31 @@ func main() {
 		fmt.Fprintln(os.Stderr, "tcplens: warning:", w)
 	}
 
-	if !*jsonMode {
-		fmt.Fprintln(os.Stderr, "tcplens: TUI not implemented yet; use --json")
-		p.Close()
+	if *jsonMode {
+		runJSON(p, *interval, *duration)
+		return
+	}
+	runTUI(p, *interval)
+}
+
+func runTUI(p *probe.Probe, interval time.Duration) {
+	c := collector.New()
+	snapshots := make(chan collector.Snapshot, 1)
+	go func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for now := range ticker.C {
+			s, err := p.Sample(now)
+			if err != nil {
+				continue
+			}
+			snapshots <- c.Apply(s)
+		}
+	}()
+	if err := ui.Run(snapshots, p.Warnings()); err != nil {
+		fmt.Fprintln(os.Stderr, "tcplens: tui:", err)
 		os.Exit(1)
 	}
-	runJSON(p, *interval, *duration)
 }
 
 func runJSON(p *probe.Probe, interval, duration time.Duration) {
