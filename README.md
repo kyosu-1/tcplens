@@ -19,7 +19,7 @@ Keys: `s` cycle sort column (RTT / RETX / TX/s / RX/s / PID),
 
 - Linux kernel 5.10+ with BTF (`/sys/kernel/btf/vmlinux` present —
   standard on Ubuntu, Debian, Fedora, Amazon Linux 2023, etc.)
-- root (or CAP_BPF + CAP_PERFMON)
+- root (run via `sudo`)
 
 ## How it works
 
