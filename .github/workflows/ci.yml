@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install eBPF toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang llvm libbpf-dev \
+            linux-tools-common "linux-tools-$(uname -r)"
+      - name: Verify generated code is up to date
+        run: |
+          make generate
+          git diff --exit-code -- internal/probe/ ':!bpf/vmlinux.h'
+      - name: Unit tests
+        run: make test
+      - name: Build
+        run: make build
+      - name: Integration tests (real kernel)
+        run: make integration
