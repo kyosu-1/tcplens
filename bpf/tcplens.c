@@ -88,6 +88,14 @@ static __always_inline struct conn_stats *get_or_create(struct sock *sk)
 	fill_tuple(&zero, sk);
 	zero.state = TL_TCP_ESTABLISHED;
 	if (bpf_map_update_elem(&conn_stats_map, &key, &zero, BPF_NOEXIST)) {
+		/* BPF_NOEXIST fails with EEXIST if another CPU raced us and
+		 * inserted this key first (benign - not a capacity issue),
+		 * or with E2BIG if the map is genuinely full. Re-lookup to
+		 * tell them apart: if the entry is there now, use it without
+		 * counting a drop; only bump dropped when it's still absent. */
+		cs = bpf_map_lookup_elem(&conn_stats_map, &key);
+		if (cs)
+			return cs;
 		bump_dropped();
 		return NULL;
 	}
