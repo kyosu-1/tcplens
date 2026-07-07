@@ -20,6 +20,11 @@ func main() {
 	duration := flag.Duration("duration", 0, "exit after this long (0 = run forever)")
 	flag.Parse()
 
+	if *interval <= 0 {
+		fmt.Fprintln(os.Stderr, "tcplens: --interval must be positive")
+		os.Exit(1)
+	}
+
 	if err := envcheck.Check(); err != nil {
 		fmt.Fprintln(os.Stderr, "tcplens:", err)
 		os.Exit(1)
@@ -37,6 +42,7 @@ func main() {
 
 	if !*jsonMode {
 		fmt.Fprintln(os.Stderr, "tcplens: TUI not implemented yet; use --json")
+		p.Close()
 		os.Exit(1)
 	}
 	runJSON(p, *interval, *duration)
