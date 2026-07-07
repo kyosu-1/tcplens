@@ -1,3 +1,3 @@
 module github.com/kyosu-1/tcplens
 
-go 1.26.4
+go 1.22
