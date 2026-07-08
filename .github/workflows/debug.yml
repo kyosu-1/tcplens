@@ -1,0 +1,17 @@
+name: debug-btf
+on:
+  push:
+    branches: [ci-debug]
+
+jobs:
+  btfdiag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Kernel info
+        run: uname -a && cat /proc/version
+      - name: BTF dump of tcp tracepoint types
+        run: go run ./cmd/btfdiag
