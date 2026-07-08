@@ -114,6 +114,23 @@ static __always_inline void emit_event(__u64 key, __u32 type, __u64 handshake_ns
 	bpf_ringbuf_submit(ev, 0);
 }
 
+/* tcp_retransmit_skb's event struct was renamed around kernel 6.10:
+ * old kernels: trace_event_raw_tcp_event_sk_skb
+ * new kernels: trace_event_raw_tcp_retransmit_skb
+ * CO-RE flavors (___old/___new suffixes are stripped at match time) let one
+ * object support both; bpf_core_type_exists picks the right branch at load. */
+struct trace_event_raw_tcp_event_sk_skb___old {
+	struct trace_entry ent;
+	const void *skbaddr;
+	const void *skaddr;
+} __attribute__((preserve_access_index));
+
+struct trace_event_raw_tcp_retransmit_skb___new {
+	struct trace_entry ent;
+	const void *skbaddr;
+	const void *skaddr;
+} __attribute__((preserve_access_index));
+
 /* NOTE: may fire in softirq context — never read current pid/comm here. */
 SEC("tracepoint/sock/inet_sock_set_state")
 int handle_set_state(struct trace_event_raw_inet_sock_set_state *ctx)
@@ -162,9 +179,20 @@ int handle_set_state(struct trace_event_raw_inet_sock_set_state *ctx)
 
 /* NOTE: retransmit fires from timers/softirq — no pid/comm here either. */
 SEC("tracepoint/tcp/tcp_retransmit_skb")
-int handle_retransmit(struct trace_event_raw_tcp_event_sk_skb *ctx)
+int handle_retransmit(void *ctx)
 {
-	__u64 key = (__u64)ctx->skaddr;
+	__u64 key;
+
+	if (bpf_core_type_exists(struct trace_event_raw_tcp_retransmit_skb___new)) {
+		struct trace_event_raw_tcp_retransmit_skb___new *e = ctx;
+		key = (__u64)BPF_CORE_READ(e, skaddr);
+	} else if (bpf_core_type_exists(struct trace_event_raw_tcp_event_sk_skb___old)) {
+		struct trace_event_raw_tcp_event_sk_skb___old *e = ctx;
+		key = (__u64)BPF_CORE_READ(e, skaddr);
+	} else {
+		return 0;
+	}
+
 	struct conn_stats *cs = bpf_map_lookup_elem(&conn_stats_map, &key);
 	if (cs)
 		__sync_fetch_and_add(&cs->retrans, 1);
